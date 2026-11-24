@@ -69,6 +69,7 @@ export type SaleProduct = {
   uuid: string
   name: string
   price: number
+  photoUrl: string | null
   note: string | null
   chargeUnit: ProductChargeUnit
   taxAffectation: 'TAXED' | 'EXONERATED' | 'UNAFFECTED' | 'EXPORT'
@@ -130,7 +131,7 @@ export const salesApi = {
   updateProduct: (
     propertyId: number,
     uuid: string,
-    body: { name?: string; price?: number; note?: string | null; chargeUnit?: ProductChargeUnit; isActive?: boolean }
+    body: { name?: string; price?: number; note?: string | null; chargeUnit?: ProductChargeUnit; isActive?: boolean; photoUrl?: string | null }
   ) =>
     request<SaleProduct>(`/properties/${propertyId}/sales/products/${uuid}`, { method: 'PATCH', body: JSON.stringify(body) }),
   removeProduct: (propertyId: number, uuid: string) =>

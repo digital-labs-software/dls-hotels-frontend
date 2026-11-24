@@ -31,6 +31,7 @@ import type { Role } from '@/types/apps/staffTypes'
 import { employeesApi, getStaffApiErrorMessage, rolesApi } from '@/libs/staffApi'
 import { useSubscriptionAccess } from '@/contexts/subscriptionAccess'
 import { getLocalizedUrl } from '@/utils/i18n'
+import AppBreadcrumbs from '@/components/AppBreadcrumbs'
 import { scrollToFirstInvalid } from '@/utils/scrollToFirstInvalid'
 import { isCompleteDocument, useDocumentLookup } from '@/hooks/useDocumentLookup'
 import { DocumentLookupAdornment, DocumentLookupHelper } from '@/components/document-lookup/DocumentLookupHelper'
@@ -248,7 +249,13 @@ const EmployeeForm = ({ uuid }: Props) => {
     >
       <Grid container spacing={6}>
         <Grid size={{ xs: 12 }}>
-          <Typography variant='h4'>{title}</Typography>
+          <AppBreadcrumbs
+            items={[
+              { label: 'Personal', href: '/apps/staff' },
+              { label: 'Empleados', href: '/apps/staff' }
+            ]}
+            title={title}
+          />
         </Grid>
 
         <Grid size={{ xs: 12, md: 8 }} className='order-1 flex flex-col'>

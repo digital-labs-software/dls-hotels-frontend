@@ -798,10 +798,12 @@ const ReservationWizard = ({ open, propertyId, today, prefill, onClose, onCreate
                 error={missingType}
                 helperText={missingType ? 'Elige un tipo de habitación.' : undefined}
                 inputRef={node => {
-                  if (typeof params.inputRef === 'function') {
-                    params.inputRef(node)
-                  } else if (params.inputRef) {
-                    params.inputRef.current = node
+                  const ref = params.inputProps.ref
+
+                  if (typeof ref === 'function') {
+                    ref(node)
+                  } else if (ref) {
+                    ref.current = node
                   }
 
                   if (index === 0) roomTypeInputRef.current = node

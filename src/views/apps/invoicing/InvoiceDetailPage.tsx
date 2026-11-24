@@ -36,6 +36,7 @@ import Logo from '@components/layout/shared/Logo'
 import { useSubscriptionAccess } from '@/contexts/subscriptionAccess'
 import { einvoiceApi, getEinvoiceApiErrorMessage } from '@/libs/einvoiceApi'
 import { getLocalizedUrl } from '@/utils/i18n'
+import AppBreadcrumbs from '@/components/AppBreadcrumbs'
 import type { Einvoice, EinvoiceCatalogs } from '@/types/apps/einvoiceTypes'
 import {
   seriesPurposeLabel,
@@ -147,7 +148,10 @@ const InvoiceDetailPage = ({ invoiceUuid }: { invoiceUuid: string }) => {
       <Grid size={{ xs: 12 }}>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div>
-            <Typography variant='h4'>{seriesPurposeLabel(invoice.series, invoice.documentType)}</Typography>
+            <AppBreadcrumbs
+              items={[{ label: 'Facturación', href: '/apps/invoicing' }]}
+              title={seriesPurposeLabel(invoice.series, invoice.documentType)}
+            />
             <Typography color='text.secondary'>{formatEinvoiceNumber(invoice)}</Typography>
           </div>
           <Button

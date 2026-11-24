@@ -37,6 +37,7 @@ import { formatRateDate } from '@/types/apps/rateTypes'
 import { createRoom, getRoom, getRoomsApiErrorMessage, updateRoom } from '@/libs/roomsApi'
 import { getUploadsApiErrorMessage, uploadRoomPhoto } from '@/libs/uploadsApi'
 import { getLocalizedUrl } from '@/utils/i18n'
+import AppBreadcrumbs from '@/components/AppBreadcrumbs'
 import { scrollToFirstInvalid } from '@/utils/scrollToFirstInvalid'
 import RoomPhotoField from './RoomPhotoField'
 
@@ -366,7 +367,13 @@ const RoomForm = ({ uuid }: Props) => {
     <form ref={formRef} onSubmit={handleSubmit(onSubmit, () => scrollToFirstInvalid(formRef.current))}>
       <Grid container spacing={6}>
         <Grid size={{ xs: 12 }}>
-          <Typography variant='h4'>{title}</Typography>
+          <AppBreadcrumbs
+            items={[
+              { label: 'Habitaciones', href: '/apps/rooms' },
+              { label: 'Habitaciones', href: '/apps/rooms?tab=rooms' }
+            ]}
+            title={title}
+          />
         </Grid>
 
         <Grid size={{ xs: 12, md: 6 }}>
@@ -390,7 +397,7 @@ const RoomForm = ({ uuid }: Props) => {
                       labelId='room-floor'
                       disabled={isView || isSubmitting}
                       renderValue={selected => {
-                        if (selected === '') {
+                        if (`${selected ?? ''}` === '') {
                           return (
                             <Typography component='span' color='text.disabled'>
                               Elige el piso
@@ -437,7 +444,7 @@ const RoomForm = ({ uuid }: Props) => {
                       labelId='room-type'
                       disabled={isView || isSubmitting}
                       renderValue={selected => {
-                        if (selected === '') {
+                        if (`${selected ?? ''}` === '') {
                           return (
                             <Typography component='span' color='text.disabled'>
                               Elige el tipo
@@ -530,10 +537,7 @@ const RoomForm = ({ uuid }: Props) => {
 
         <Grid size={{ xs: 12 }}>
           <Card>
-            <CardHeader
-              title='Tarifas de esta habitación'
-              subheader='Apagado: precio normal. Enciéndalo para escribir el precio de esa tarifa.'
-            />
+            <CardHeader title='Tarifas de esta habitación' />
             {hotelRates.length === 0 ? (
               <CardContent>
                 <Typography color='text.secondary'>

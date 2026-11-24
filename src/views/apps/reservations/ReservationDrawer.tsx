@@ -23,6 +23,8 @@ import Typography from '@mui/material/Typography'
 
 import { toast } from 'react-toastify'
 
+import AppBreadcrumbs from '@/components/AppBreadcrumbs'
+
 import type { Company, Guest } from '@/types/apps/clientsTypes'
 import type { Reservation, ReservationRoom } from '@/types/apps/frontDeskTypes'
 import { STAY_STATUS_LABELS, guestFullName, headlineStayStatus } from '@/types/apps/frontDeskTypes'
@@ -408,12 +410,13 @@ const ReservationDrawer = ({
       <Card>
         <CardContent className='flex flex-col gap-5'>
           <div className='flex flex-wrap items-center justify-between gap-3'>
-            <div className='flex items-center gap-2'>
-              <Button variant='text' color='secondary' startIcon={<i className='ri-arrow-left-line' />} onClick={onClose}>
-                Volver
-              </Button>
-              <Typography variant='h5'>{reservation?.code ?? 'Reserva'}</Typography>
-            </div>
+            <AppBreadcrumbs
+              items={[{ label: 'Reservas', onClick: onClose }]}
+              title={reservation?.code ?? 'Reserva'}
+            />
+            <Button variant='text' color='secondary' startIcon={<i className='ri-arrow-left-line' />} onClick={onClose}>
+              Volver
+            </Button>
           </div>
 
           {loading || !reservation ? (

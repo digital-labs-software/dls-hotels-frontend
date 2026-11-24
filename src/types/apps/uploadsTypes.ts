@@ -1,4 +1,4 @@
-export type UploadKind = 'room' | 'logo'
+export type UploadKind = 'room' | 'logo' | 'product'
 
 export type SignUploadDto = {
   kind: 'room'

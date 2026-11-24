@@ -22,13 +22,21 @@ const Dropzone = styled(AppReactDropzone)<BoxProps>(({ theme }) => ({
 
 type Props = {
   photoUrl: string | null
+  label?: string
   disabled?: boolean
   onFileChange: (file: File | null) => void
   onRemove: () => void
   onInvalidFile: (message: string) => void
 }
 
-const RoomPhotoField = ({ photoUrl, disabled, onFileChange, onRemove, onInvalidFile }: Props) => {
+const RoomPhotoField = ({
+  photoUrl,
+  label = 'Foto de la habitación',
+  disabled,
+  onFileChange,
+  onRemove,
+  onInvalidFile
+}: Props) => {
   const [file, setFile] = useState<File | null>(null)
   const [localPreview, setLocalPreview] = useState<string | null>(null)
   const previewUrl = localPreview || cloudinaryTransformedUrl(photoUrl, ROOM_PHOTO_THUMB)
@@ -96,7 +104,7 @@ const RoomPhotoField = ({ photoUrl, disabled, onFileChange, onRemove, onInvalidF
   return (
     <div className='flex flex-col gap-3'>
       <Typography variant='body2' color='text.secondary'>
-        Foto de la habitación
+        {label}
       </Typography>
       <Dropzone>
         <div {...getRootProps({ className: 'dropzone' })}>

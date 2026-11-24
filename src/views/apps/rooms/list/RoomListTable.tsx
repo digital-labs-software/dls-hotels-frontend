@@ -9,6 +9,7 @@ import Card from '@mui/material/Card'
 import CardHeader from '@mui/material/CardHeader'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
+import Dialog from '@mui/material/Dialog'
 import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import TablePagination from '@mui/material/TablePagination'
@@ -51,7 +52,7 @@ import { listFloors } from '@/libs/floorsApi'
 import { listRoomTypes } from '@/libs/roomTypesApi'
 import { deleteRoom, getRoomsApiErrorMessage, listRooms } from '@/libs/roomsApi'
 import RoomPriceAdjustDialog from './RoomPriceAdjustDialog'
-import { ROOM_PHOTO_THUMB, cloudinaryTransformedUrl } from '@/libs/cloudinary'
+import { ROOM_PHOTO_DETAIL, ROOM_PHOTO_THUMB, cloudinaryTransformedUrl } from '@/libs/cloudinary'
 import { getLocalizedUrl } from '@/utils/i18n'
 import tableStyles from '@core/styles/table.module.css'
 
@@ -128,6 +129,7 @@ const RoomListTable = () => {
   const [globalFilter, setGlobalFilter] = useState('')
   const [loading, setLoading] = useState(true)
   const [roomToDelete, setRoomToDelete] = useState<Room | null>(null)
+  const [photoRoom, setPhotoRoom] = useState<Room | null>(null)
   const [priceOpen, setPriceOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [page, setPage] = useState(0)
@@ -202,14 +204,21 @@ const RoomListTable = () => {
           const src = cloudinaryTransformedUrl(row.original.photoUrl, ROOM_PHOTO_THUMB)
 
           return src ? (
-            <img
-              src={src}
-              alt={`Habitación ${row.original.number}`}
-              className='rounded object-cover'
-              width={48}
-              height={48}
-              style={{ width: 48, height: 48 }}
-            />
+            <button
+              type='button'
+              className='cursor-pointer border-0 bg-transparent p-0'
+              aria-label={`Ver foto de la habitación ${row.original.number}`}
+              onClick={() => setPhotoRoom(row.original)}
+            >
+              <img
+                src={src}
+                alt={`Habitación ${row.original.number}`}
+                className='rounded object-cover'
+                width={48}
+                height={48}
+                style={{ width: 48, height: 48 }}
+              />
+            </button>
           ) : (
             <div
               className='flex items-center justify-center rounded bg-actionHover text-textSecondary'
@@ -455,6 +464,15 @@ const RoomListTable = () => {
         onClose={() => setRoomToDelete(null)}
         onConfirm={reason => void handleConfirmDelete(reason)}
       />
+      <Dialog open={Boolean(photoRoom)} onClose={() => setPhotoRoom(null)} maxWidth='md' fullWidth>
+        {photoRoom?.photoUrl ? (
+          <img
+            src={cloudinaryTransformedUrl(photoRoom.photoUrl, ROOM_PHOTO_DETAIL) || photoRoom.photoUrl}
+            alt={`Habitación ${photoRoom.number}`}
+            className='is-full'
+          />
+        ) : null}
+      </Dialog>
     </>
   )
 }

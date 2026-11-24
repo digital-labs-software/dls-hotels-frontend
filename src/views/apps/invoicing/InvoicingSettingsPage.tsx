@@ -37,6 +37,7 @@ import type { Locale } from '@configs/i18n'
 import { useSubscriptionAccess } from '@/contexts/subscriptionAccess'
 import { einvoiceApi, getEinvoiceApiErrorMessage } from '@/libs/einvoiceApi'
 import { getLocalizedUrl } from '@/utils/i18n'
+import AppBreadcrumbs from '@/components/AppBreadcrumbs'
 import type { EinvoiceSettings, InvoiceSeries } from '@/types/apps/einvoiceTypes'
 import { SERIES_PURPOSE_OPTIONS, seriesPurposeLabel } from './einvoiceLabels'
 
@@ -161,9 +162,7 @@ const InvoicingSettingsPage = () => {
     <div className='flex flex-col gap-6'>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div>
-          <Typography variant='h4' className='mbe-1'>
-            Series y SUNAT
-          </Typography>
+          <AppBreadcrumbs items={[{ label: 'Hotel', href: '/apps/hotel' }]} title='Series y SUNAT' />
           <Typography color='text.secondary'>IGV, series y NubeFact del hotel</Typography>
         </div>
         <Button variant='outlined' color='secondary' component={Link} href={getLocalizedUrl('/apps/hotel', locale as Locale)}>

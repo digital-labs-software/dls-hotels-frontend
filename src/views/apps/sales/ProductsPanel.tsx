@@ -22,6 +22,9 @@ import Typography from '@mui/material/Typography'
 import { toast } from 'react-toastify'
 
 import { scrollToFirstInvalid } from '@/utils/scrollToFirstInvalid'
+import { ROOM_PHOTO_DETAIL, ROOM_PHOTO_THUMB, cloudinaryTransformedUrl } from '@/libs/cloudinary'
+import { getUploadsApiErrorMessage, uploadProductPhoto } from '@/libs/uploadsApi'
+import RoomPhotoField from '@/views/apps/rooms/form/RoomPhotoField'
 
 import {
   CHARGE_UNIT_LABEL,
@@ -59,6 +62,10 @@ const ProductsPanel = ({ propertyId, products, canEdit, onChanged }: Props) => {
   const [saving, setSaving] = useState(false)
   const [busyUuid, setBusyUuid] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<SaleProduct | null>(null)
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null)
+  const [removePhoto, setRemovePhoto] = useState(false)
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [photoOpen, setPhotoOpen] = useState<SaleProduct | null>(null)
   const lock = useRef(false)
   const nameInputRef = useRef<HTMLInputElement>(null)
 
@@ -66,6 +73,9 @@ const ProductsPanel = ({ propertyId, products, canEdit, onChanged }: Props) => {
     if (!drawerOpen) return
 
     setSubmitted(false)
+    setPendingPhoto(null)
+    setRemovePhoto(false)
+    setPhotoUrl(editing?.photoUrl ?? null)
     setForm(
       editing
         ? {
@@ -147,6 +157,30 @@ const ProductsPanel = ({ propertyId, products, canEdit, onChanged }: Props) => {
         ? await salesApi.updateProduct(propertyId, editing.uuid, body)
         : await salesApi.createProduct(propertyId, body)
 
+      try {
+        if (pendingPhoto) {
+          const secureUrl = await uploadProductPhoto(propertyId, saved.uuid, pendingPhoto)
+
+          await salesApi.updateProduct(propertyId, saved.uuid, { photoUrl: secureUrl })
+        } else if (removePhoto) {
+          await salesApi.updateProduct(propertyId, saved.uuid, { photoUrl: null })
+        }
+      } catch (error) {
+        toast.error(getUploadsApiErrorMessage(error, 'No se pudo subir la foto.'))
+        toast.success(
+          saved.restored
+            ? 'Este producto estaba eliminado. Se recuperó, pero la foto no se guardó.'
+            : editing
+              ? 'Producto actualizado. La foto no se guardó.'
+              : 'Producto guardado. La foto no se guardó.'
+        )
+        setDrawerOpen(false)
+        setEditing(null)
+        await onChanged()
+
+        return
+      }
+
       toast.success(
         saved.restored
           ? 'Este producto estaba eliminado. Se recuperó con los datos que acaba de guardar.'
@@ -225,6 +259,7 @@ const ProductsPanel = ({ propertyId, products, canEdit, onChanged }: Props) => {
         <table className={tableStyles.table}>
           <thead>
             <tr>
+              <th>Foto</th>
               <th>Producto</th>
               <th>Precio</th>
               <th>Se cobra por</th>
@@ -236,13 +271,39 @@ const ProductsPanel = ({ propertyId, products, canEdit, onChanged }: Props) => {
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={canEdit ? 6 : 5} className='text-center'>
+                <td colSpan={canEdit ? 7 : 6} className='text-center'>
                   {products.length === 0 ? 'Todavía no hay productos.' : 'No se encontró ningún producto.'}
                 </td>
               </tr>
             ) : (
               rows.map(product => (
                 <tr key={product.uuid}>
+                  <td>
+                    {product.photoUrl ? (
+                      <button
+                        type='button'
+                        className='cursor-pointer border-0 bg-transparent p-0'
+                        aria-label={`Ver foto de ${product.name}`}
+                        onClick={() => setPhotoOpen(product)}
+                      >
+                        <img
+                          src={cloudinaryTransformedUrl(product.photoUrl, ROOM_PHOTO_THUMB) || product.photoUrl}
+                          alt={product.name}
+                          className='rounded object-cover'
+                          width={48}
+                          height={48}
+                          style={{ width: 48, height: 48 }}
+                        />
+                      </button>
+                    ) : (
+                      <div
+                        className='flex items-center justify-center rounded bg-actionHover text-textSecondary'
+                        style={{ width: 48, height: 48 }}
+                      >
+                        <i className='ri-image-line' />
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <Typography color='text.primary' className='font-medium'>
                       {product.name}
@@ -347,6 +408,21 @@ const ProductsPanel = ({ propertyId, products, canEdit, onChanged }: Props) => {
             helperText={nameError || undefined}
             onChange={event => setForm(current => ({ ...current, name: event.target.value }))}
           />
+          <RoomPhotoField
+            label='Foto (opcional)'
+            photoUrl={removePhoto ? null : photoUrl}
+            disabled={saving}
+            onFileChange={file => {
+              setPendingPhoto(file)
+              if (file) setRemovePhoto(false)
+            }}
+            onRemove={() => {
+              setPendingPhoto(null)
+              setRemovePhoto(true)
+              setPhotoUrl(null)
+            }}
+            onInvalidFile={message => toast.error(message)}
+          />
           <TextField
             fullWidth
             label='Precio'
@@ -424,6 +500,16 @@ const ProductsPanel = ({ propertyId, products, canEdit, onChanged }: Props) => {
             Eliminar
           </Button>
         </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(photoOpen)} onClose={() => setPhotoOpen(null)} maxWidth='md' fullWidth>
+        {photoOpen?.photoUrl ? (
+          <img
+            src={cloudinaryTransformedUrl(photoOpen.photoUrl, ROOM_PHOTO_DETAIL) || photoOpen.photoUrl}
+            alt={photoOpen.name}
+            className='is-full'
+          />
+        ) : null}
       </Dialog>
     </Card>
   )

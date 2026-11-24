@@ -28,6 +28,7 @@ import type { DocumentType } from '@/types/apps/clientsTypes'
 import { DOCUMENT_TYPE_LABELS, guestDocumentOptions } from '@/types/apps/clientsTypes'
 import { getClientsApiErrorMessage, guestsApi } from '@/libs/clientsApi'
 import { getLocalizedUrl } from '@/utils/i18n'
+import AppBreadcrumbs from '@/components/AppBreadcrumbs'
 import { scrollToFirstInvalid } from '@/utils/scrollToFirstInvalid'
 import GuestPhoneField from '@/components/GuestPhoneField'
 import { formatGuestPhone, guestPhoneError } from '@/utils/guestPhone'
@@ -257,7 +258,13 @@ const GuestForm = ({ uuid }: Props) => {
     >
       <Grid container spacing={6}>
         <Grid size={{ xs: 12 }}>
-          <Typography variant='h4'>{title}</Typography>
+          <AppBreadcrumbs
+            items={[
+              { label: 'Clientes', href: '/apps/clients' },
+              { label: 'Huéspedes', href: '/apps/clients' }
+            ]}
+            title={title}
+          />
         </Grid>
 
         {isEmployee ? (

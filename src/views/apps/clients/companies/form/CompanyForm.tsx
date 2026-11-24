@@ -27,6 +27,7 @@ import type { CompanyType } from '@/types/apps/clientsTypes'
 import { COMPANY_TYPE_LABELS, COMPANY_TYPES } from '@/types/apps/clientsTypes'
 import { companiesApi, getClientsApiErrorMessage } from '@/libs/clientsApi'
 import { getLocalizedUrl } from '@/utils/i18n'
+import AppBreadcrumbs from '@/components/AppBreadcrumbs'
 import { scrollToFirstInvalid } from '@/utils/scrollToFirstInvalid'
 import { isCompleteDocument, useDocumentLookup } from '@/hooks/useDocumentLookup'
 import { useExistingRecord } from '@/hooks/useExistingRecord'
@@ -226,7 +227,13 @@ const CompanyForm = ({ uuid }: Props) => {
     >
       <Grid container spacing={6}>
         <Grid size={{ xs: 12 }}>
-          <Typography variant='h4'>{title}</Typography>
+          <AppBreadcrumbs
+            items={[
+              { label: 'Clientes', href: '/apps/clients' },
+              { label: 'Empresas', href: '/apps/clients?tab=companies' }
+            ]}
+            title={title}
+          />
         </Grid>
 
         <Grid size={{ xs: 12 }}>

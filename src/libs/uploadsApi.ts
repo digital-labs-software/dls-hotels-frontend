@@ -156,6 +156,26 @@ export async function uploadRoomPhoto(propertyId: number, roomUuid: string, file
   return uploadSignedFile(signed, file)
 }
 
+export async function signProductUpload(propertyId: number, productUuid: string, token?: string) {
+  return request<SignedUpload>(
+    `/properties/${propertyId}/uploads/sign`,
+    { method: 'POST', body: JSON.stringify({ kind: 'product', productUuid }) },
+    token
+  )
+}
+
+export async function uploadProductPhoto(propertyId: number, productUuid: string, file: File, token?: string) {
+  const preflightError = validateRoomPhotoFile(file)
+
+  if (preflightError) {
+    throw new Error(preflightError)
+  }
+
+  const signed = await signProductUpload(propertyId, productUuid, token)
+
+  return uploadSignedFile(signed, file)
+}
+
 export async function signLogoUpload(propertyId: number, token?: string) {
   return request<SignedUpload>(`/properties/${propertyId}/uploads/logo/sign`, { method: 'POST' }, token)
 }

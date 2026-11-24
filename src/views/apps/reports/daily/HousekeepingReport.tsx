@@ -45,6 +45,9 @@ const COLUMNS: ReportColumn[] = [
   { header: 'Observaciones / faltantes', kind: 'write', width: 28 }
 ]
 
+const roomStatusLabel = (status: HousekeepingRoom['roomStatus']) =>
+  status === 'RESERVED' ? 'Reservada' : ROOM_STATUS_LABELS[status]
+
 const guestText = (room: HousekeepingRoom) => {
   const parts: string[] = []
 
@@ -74,7 +77,7 @@ export const buildHousekeepingDocument = (report: HousekeepingData, onlyWork: bo
             HOUSEKEEPING_TASK_LABELS[room.task],
             guestText(room),
             room.checkOutDate && room.task === 'STAYOVER' ? formatShortDate(room.checkOutDate) : '',
-            ROOM_STATUS_LABELS[room.roomStatus] ?? room.roomStatus,
+            roomStatusLabel(room.roomStatus),
             false,
             '',
             room.notes ?? ''

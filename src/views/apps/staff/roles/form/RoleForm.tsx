@@ -2,10 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 
-import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 
-import Breadcrumbs from '@mui/material/Breadcrumbs'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
@@ -37,6 +35,7 @@ import {
 } from '@/libs/staffApi'
 import { useSubscriptionAccess } from '@/contexts/subscriptionAccess'
 import { getLocalizedUrl } from '@/utils/i18n'
+import AppBreadcrumbs from '@/components/AppBreadcrumbs'
 import { scrollToFirstInvalid } from '@/utils/scrollToFirstInvalid'
 import PermissionMatrix from '@views/apps/staff/roles/form/PermissionMatrix'
 
@@ -253,35 +252,18 @@ const RoleForm = ({ uuid }: Props) => {
     >
       <Grid container spacing={6}>
         <Grid size={{ xs: 12 }}>
-          <Breadcrumbs className='mbe-3'>
-            <Typography
-              component={Link}
-              href={getLocalizedUrl('/apps/staff', locale as Locale)}
-              color='text.primary'
-              className='hover:text-primary'
-            >
-              Personal
+          <AppBreadcrumbs
+            items={[
+              { label: 'Personal', href: '/apps/staff' },
+              { label: 'Roles y permisos', href: '/apps/staff?tab=roles' }
+            ]}
+            title={title}
+          />
+          {uuid ? (
+            <Typography className='mbe-1'>
+              {employeeCount} empleado{employeeCount === 1 ? '' : 's'} con este rol
             </Typography>
-            <Typography
-              component={Link}
-              href={getLocalizedUrl('/apps/staff?tab=roles', locale as Locale)}
-              color='text.primary'
-              className='hover:text-primary'
-            >
-              Roles y permisos
-            </Typography>
-            <Typography color='text.primary'>{title}</Typography>
-          </Breadcrumbs>
-          <div>
-            <Typography variant='h4' className={uuid ? 'mbe-1' : undefined}>
-              {title}
-            </Typography>
-            {uuid ? (
-              <Typography>
-                {employeeCount} empleado{employeeCount === 1 ? '' : 's'} con este rol
-              </Typography>
-            ) : null}
-          </div>
+          ) : null}
         </Grid>
 
         <Grid size={{ xs: 12 }}>

@@ -32,6 +32,7 @@ import CompanyPicker from '@views/apps/reservations/CompanyPicker'
 import { useSubscriptionAccess } from '@/contexts/subscriptionAccess'
 import { einvoiceApi, getEinvoiceApiErrorMessage } from '@/libs/einvoiceApi'
 import { getLocalizedUrl } from '@/utils/i18n'
+import AppBreadcrumbs from '@/components/AppBreadcrumbs'
 import DateField, { todayIso } from '@/components/date-picker/DateField'
 import type { EinvoiceIssueType, EinvoicePaymentCondition, ReservationBilling } from '@/types/apps/einvoiceTypes'
 import { formatEinvoiceMoney } from './einvoiceLabels'
@@ -369,9 +370,10 @@ const IssueInvoicePage = () => {
     <div className='flex flex-col gap-6'>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div>
-          <Typography variant='h4' className={reservationUuid ? 'mbe-1' : undefined}>
-            {reservationUuid ? 'Facturar reserva' : 'Nuevo comprobante'}
-          </Typography>
+          <AppBreadcrumbs
+            items={[{ label: 'Facturación', href: '/apps/invoicing' }]}
+            title={reservationUuid ? 'Facturar reserva' : 'Nuevo comprobante'}
+          />
           {reservationUuid ? (
             <Typography color='text.secondary'>Reserva {billing?.reservationCode || reservationUuid}</Typography>
           ) : null}
