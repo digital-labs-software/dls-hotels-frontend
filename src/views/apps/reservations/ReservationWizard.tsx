@@ -981,7 +981,7 @@ const ReservationWizard = ({ open, propertyId, today, prefill, onClose, onCreate
 
           {fromNote && step < 2 ? (
             <Alert severity='info' icon={<i className='ri-sticky-note-line' />}>
-              Nota anotada: {prefill?.notes}. Se guarda con la reserva. Puedes corregirla al final, en Notas de la reserva.
+              Nota anotada: {prefill?.notes}.
             </Alert>
           ) : null}
 
@@ -1023,7 +1023,10 @@ const ReservationWizard = ({ open, propertyId, today, prefill, onClose, onCreate
                         {formatRoomPrice(selectedSubtotal)}
                       </Typography>
                     </div>
-                    {rooms.some(room => room.roomTypeId && !room.pricePerNight.trim()) ? (
+                    {!loadingAvailability &&
+                    rooms.some(
+                      room => room.roomTypeId && typeof room.roomId !== 'number' && !room.pricePerNight.trim()
+                    ) ? (
                       <Typography variant='caption' color='text.secondary'>
                         El total no incluye las habitaciones que todavía no tienen número.
                       </Typography>
@@ -1140,10 +1143,10 @@ const ReservationWizard = ({ open, propertyId, today, prefill, onClose, onCreate
                   }}
                 />
                 <FormControl fullWidth>
-                  <InputLabel id='reservation-source'>Canal</InputLabel>
+                  <InputLabel id='reservation-source'>Cómo reservó</InputLabel>
                   <Select
                     labelId='reservation-source'
-                    label='Canal'
+                    label='Cómo reservó'
                     value={source}
                     onChange={e => setSource(e.target.value as ReservationSource)}
                   >

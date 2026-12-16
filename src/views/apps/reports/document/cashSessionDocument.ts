@@ -42,7 +42,7 @@ export const buildCashSessionDocument = (session: CashSessionDetail, hotelName: 
       label: session.cashExpected < 0 ? 'Faltante' : 'Efectivo a entregar',
       tone: session.cashExpected < 0 ? 'short' : undefined,
       value: formatMoney(session.cashExpected),
-      detail: `Monto inicial ${formatMoney(session.openingAmount)} + refuerzo ${formatMoney(session.reinforcementTotal)} + efectivo cobrado ${formatMoney(session.cashCharges)} − devoluciones ${formatMoney(session.cashRefunds)} − egresos ${formatMoney(session.expenseTotal)}. Lo entrega ${session.cashier.name}. Yape, Plin, transferencia y tarjeta ya están en la cuenta del hotel.`
+      detail: `Inició con ${formatMoney(session.openingAmount)}. Lo entrega ${session.cashier.name}. No incluye Yape, Plin, transferencia ni tarjeta.`
     },
     summary: [
       { label: 'Turno', value: session.number },

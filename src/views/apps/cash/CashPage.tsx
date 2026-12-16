@@ -613,19 +613,16 @@ const CashPage = () => {
                         : 'var(--mui-palette-success-main)'
                 }}
               >
-                <Typography color={expectedColor} className='font-medium uppercase'>
-                  {current.cashExpected < 0 ? 'Faltante' : 'Efectivo a entregar'}
-                </Typography>
-                <Typography variant='h3' color={expectedColor}>
-                  {formatMoney(current.cashExpected)}
-                </Typography>
+                <div className='flex flex-wrap items-baseline justify-between gap-3'>
+                  <Typography color={expectedColor} className='font-medium uppercase'>
+                    {current.cashExpected < 0 ? 'Faltante' : 'Efectivo a entregar'}
+                  </Typography>
+                  <Typography variant='h4' color={expectedColor}>
+                    {formatMoney(current.cashExpected)}
+                  </Typography>
+                </div>
                 <Typography color='text.secondary'>
-                  Inicial {formatMoney(current.openingAmount)}
-                  {current.reinforcementTotal > 0 ? ` + refuerzo ${formatMoney(current.reinforcementTotal)}` : ''}
-                  {current.cashCharges > 0 ? ` + efectivo ${formatMoney(current.cashCharges)}` : ''}
-                  {current.cashRefunds > 0 ? ` − devoluciones ${formatMoney(current.cashRefunds)}` : ''}
-                  {current.expenseTotal > 0 ? ` − egresos ${formatMoney(current.expenseTotal)}` : ''}
-                  . Yape, Plin, transferencia y tarjeta ya están en la cuenta del hotel.
+                  Inició con {formatMoney(current.openingAmount)}. No incluye Yape, Plin, transferencia ni tarjeta.
                 </Typography>
               </div>
 
