@@ -81,7 +81,9 @@ const StayList = ({
                 </Typography>
                 <Typography variant='body1'>{stay.roomTypeName}</Typography>
               </div>
-              <Typography className='font-medium'>{stay.guestName || 'Sin titular'}</Typography>
+              <Typography className='font-medium'>
+                {(stay.occupantNames ?? []).length > 0 ? stay.guestName || 'Sin titular' : 'Sin titular'}
+              </Typography>
               {companions.length > 0 ? (
                 <Typography variant='body2' color='text.secondary'>
                   {companions.length === 1 ? 'Acompañante' : 'Acompañantes'} {companions.join(', ')}
@@ -140,11 +142,11 @@ const StayList = ({
               ) : null}
               {kind === 'inHouse' && stay.checkInDate >= today ? (
                 <Button size='small' variant='outlined' sx={quietButtonSx} onClick={() => onUndoCheckIn(stay)}>
-                  No se presentó
+                  Deshacer ingreso
                 </Button>
               ) : null}
               <Button size='small' variant='outlined' sx={quietButtonSx} onClick={() => onOpenStay(stay)}>
-                Ver estadía
+                Ver reserva
               </Button>
               {kind === 'arrivals' ? (
                 <Button size='small' variant='outlined' sx={quietButtonSx} disabled={Boolean(busy)} onClick={() => onNoShow(stay)}>

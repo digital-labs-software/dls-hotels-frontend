@@ -79,6 +79,7 @@ const FrontDeskPage = () => {
   const [groupWalkInOpen, setGroupWalkInOpen] = useState(false)
   const [selectedStay, setSelectedStay] = useState<Stay | null>(null)
   const [stayOpen, setStayOpen] = useState(false)
+  const [stayNeedsHolder, setStayNeedsHolder] = useState(false)
   const [payOpen, setPayOpen] = useState(false)
   const [checkOutOpen, setCheckOutOpen] = useState(false)
   const [earlyOpen, setEarlyOpen] = useState(false)
@@ -252,13 +253,21 @@ const FrontDeskPage = () => {
     }
   }
 
-  const openStay = (stay: Stay) => {
+  const openStay = (stay: Stay, needsHolder = false) => {
     setSelectedStay(stay)
+    setStayNeedsHolder(needsHolder)
     setStayOpen(true)
   }
 
   const runArrivalAction = async (stay: Stay, action: 'checkIn' | 'noShow') => {
     if (arrivalLock.current) {
+      return
+    }
+
+    if (action === 'checkIn' && (stay.occupantNames ?? []).length === 0 && !stay.companyName) {
+      toast.error('Registre al menos al huésped titular de la habitación antes del check-in.')
+      openStay(stay, true)
+
       return
     }
 
@@ -278,12 +287,16 @@ const FrontDeskPage = () => {
 
       await fetchOverview()
     } catch (error) {
-      toast.error(
-        getFrontDeskApiErrorMessage(
-          error,
-          action === 'checkIn' ? 'No se pudo registrar el ingreso (check-in).' : 'No se pudo marcar que no se presentó.'
-        )
+      const message = getFrontDeskApiErrorMessage(
+        error,
+        action === 'checkIn' ? 'No se pudo registrar el ingreso (check-in).' : 'No se pudo marcar que no se presentó.'
       )
+
+      toast.error(message)
+
+      if (action === 'checkIn' && message.includes('huésped titular')) {
+        openStay(stay, true)
+      }
     } finally {
       arrivalLock.current = false
       setArrivalBusy(null)
@@ -608,7 +621,12 @@ const FrontDeskPage = () => {
         open={stayOpen}
         propertyId={propertyId}
         stay={selectedStay}
-        onClose={() => setStayOpen(false)}
+        needsHolder={stayNeedsHolder}
+        onClose={() => {
+          setStayOpen(false)
+          setStayNeedsHolder(false)
+        }}
+        onChanged={() => void fetchOverview()}
       />
       <PaymentDialog
         open={payOpen}

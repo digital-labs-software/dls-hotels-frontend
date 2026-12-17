@@ -178,7 +178,12 @@ const normalizeReservation = (reservation: Reservation): Reservation => ({
   discountAmount: toNumber(reservation.discountAmount),
   paidAmount: toNumber(reservation.paidAmount),
   balance: toNumber(reservation.balance),
-  rooms: Array.isArray(reservation.rooms) ? reservation.rooms : []
+  rooms: Array.isArray(reservation.rooms)
+    ? reservation.rooms.map(room => ({
+        ...room,
+        guests: Array.isArray(room.guests) ? room.guests : []
+      }))
+    : []
 })
 
 const normalizePayment = (payment: FrontDeskPayment): FrontDeskPayment => ({

@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 
+import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
@@ -14,27 +16,33 @@ import Typography from '@mui/material/Typography'
 
 import { toast } from 'react-toastify'
 
-import type { Reservation, Stay } from '@/types/apps/frontDeskTypes'
+import type { Guest } from '@/types/apps/clientsTypes'
+import type { Reservation, ReservationRoom, Stay } from '@/types/apps/frontDeskTypes'
 import { guestFullName } from '@/types/apps/frontDeskTypes'
 import { BOOKING_STATUS_LABELS, formatPlanningDate, stayStatusChipSx } from '@/types/apps/reservationsTypes'
 import { formatRoomPrice } from '@/types/apps/roomsTypes'
 import { frontDeskApi, getFrontDeskApiErrorMessage } from '@/libs/frontDeskApi'
+import { getReservationsApiErrorMessage, reservationsApi } from '@/libs/reservationsApi'
 import { useSubscriptionAccess } from '@/contexts/subscriptionAccess'
 import { getLocalizedUrl } from '@/utils/i18n'
 import { formatGuestPhone } from '@/utils/guestPhone'
 import type { Locale } from '@configs/i18n'
+import RoomPersonSlot, { personLabel, slotsFromLine, type SlotDraft } from '@views/apps/reservations/RoomPersonSlot'
 
 type Props = {
   open: boolean
   propertyId: number
   stay: Stay | null
+  needsHolder?: boolean
   onClose: () => void
+  onChanged?: () => void
 }
 
 const bookerLabel = (reservation: Reservation) => {
   const company = reservation.company
     ? `${reservation.company.businessName}${reservation.company.taxNumber ? ` · RUC ${reservation.company.taxNumber}` : ''}`
     : ''
+
   const guest = reservation.guest
     ? `${guestFullName(reservation.guest.firstName, reservation.guest.lastName)}${reservation.guest.documentNumber ? ` · ${reservation.guest.documentNumber}` : ''}`
     : ''
@@ -42,11 +50,29 @@ const bookerLabel = (reservation: Reservation) => {
   return [company, guest].filter(Boolean).join(' · ') || '—'
 }
 
-const StayDrawer = ({ open, propertyId, stay, onClose }: Props) => {
+const StayDrawer = ({ open, propertyId, stay, needsHolder = false, onClose, onChanged }: Props) => {
   const { lang: locale } = useParams()
   const { canIssueInvoices } = useSubscriptionAccess()
   const [reservation, setReservation] = useState<Reservation | null>(null)
   const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [slots, setSlots] = useState<SlotDraft[]>([])
+
+  const load = async (silent = false) => {
+    if (!stay) return
+
+    if (!silent) setLoading(true)
+
+    try {
+      const detail = await frontDeskApi.reservation(propertyId, stay.reservationUuid)
+
+      setReservation(detail)
+    } catch (error) {
+      toast.error(getFrontDeskApiErrorMessage(error, 'No se pudo cargar la reserva.'))
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
     if (!open || !stay) return
@@ -61,7 +87,7 @@ const StayDrawer = ({ open, propertyId, stay, onClose }: Props) => {
         if (!cancelled) setReservation(detail)
       })
       .catch(error => {
-        if (!cancelled) toast.error(getFrontDeskApiErrorMessage(error, 'No se pudo cargar la estadía.'))
+        if (!cancelled) toast.error(getFrontDeskApiErrorMessage(error, 'No se pudo cargar la reserva.'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -73,6 +99,64 @@ const StayDrawer = ({ open, propertyId, stay, onClose }: Props) => {
   }, [open, propertyId, stay])
 
   const line = reservation?.rooms.find(room => room.uuid === stay?.reservationRoomUuid) ?? null
+
+  useEffect(() => {
+    if (!line) {
+      setSlots([])
+
+      return
+    }
+
+    setSlots(slotsFromLine(line))
+  }, [line])
+
+  const takenIds = slots.map(slot => slot.guestId).filter((id): id is number => id !== null)
+  const canEditPeople = Boolean(line && (line.status === 'PENDING' || line.status === 'CONFIRMED' || line.status === 'CHECKED_IN'))
+  const arriving = Boolean(line && (line.status === 'PENDING' || line.status === 'CONFIRMED'))
+  const hasHolder = Boolean(line?.guests?.some(guest => guest.isPrimary))
+  const holderOptional = reservation?.companyId != null
+  const missingHolder = arriving && !hasHolder && !holderOptional
+
+  const handleAssignGuest = async (current: ReservationRoom, slotIndex: number, guest: Guest, previousId: number | null) => {
+    setSaving(true)
+
+    try {
+      if (previousId) {
+        await reservationsApi.removeRoomGuest(propertyId, current.uuid, previousId)
+      }
+
+      const already = (current.guests ?? []).find(item => item.guestId === guest.id && item.id !== previousId)
+
+      if (!already) {
+        await reservationsApi.addRoomGuest(propertyId, current.uuid, guest.id, slotIndex === 0)
+      } else if (slotIndex === 0 && !already.isPrimary) {
+        await reservationsApi.setPrimaryGuest(propertyId, current.uuid, already.id)
+      }
+
+      await load(true)
+      onChanged?.()
+    } catch (error) {
+      toast.error(getReservationsApiErrorMessage(error, 'No se pudo asignar a la habitación.'))
+      await load(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleClearGuest = async (current: ReservationRoom, reservationGuestId: number) => {
+    setSaving(true)
+
+    try {
+      await reservationsApi.removeRoomGuest(propertyId, current.uuid, reservationGuestId)
+      await load(true)
+      onChanged?.()
+    } catch (error) {
+      toast.error(getReservationsApiErrorMessage(error, 'No se pudo quitar de la habitación.'))
+      await load(true)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <Drawer
@@ -108,7 +192,7 @@ const StayDrawer = ({ open, propertyId, stay, onClose }: Props) => {
           </div>
 
           {line ? (
-            <div className='flex flex-col gap-2 rounded border p-4'>
+            <div className='flex flex-col gap-3 rounded border p-4'>
               <div className='flex items-start justify-between gap-2'>
                 <Typography fontWeight={600}>
                   {line.roomNumber || 'Sin número'} · {line.roomTypeName}
@@ -126,10 +210,47 @@ const StayDrawer = ({ open, propertyId, stay, onClose }: Props) => {
               <Typography variant='caption' color='text.secondary'>
                 {line.adults} adultos{line.children ? ` · ${line.children} niños` : ''}
               </Typography>
-              {line.guests.length === 0 ? (
+
+              {missingHolder || (needsHolder && !hasHolder && !holderOptional) ? (
+                <Alert severity='warning'>
+                  Asigna al titular aquí. Luego usa Check-in (ingreso) en Llegadas.
+                </Alert>
+              ) : null}
+
+              {canEditPeople ? (
+                <div className='flex flex-col gap-3'>
+                  {slots.map((slot, index) => (
+                    <RoomPersonSlot
+                      key={`${line.uuid}-${index}`}
+                      propertyId={propertyId}
+                      role={index === 0 ? 'Titular' : `Acompañante ${index}`}
+                      value={slot}
+                      disabled={saving}
+                      takenIds={takenIds.filter(id => id !== slot.guestId)}
+                      onAssign={guest => {
+                        setSlots(current =>
+                          current.map((item, slotIndex) =>
+                            slotIndex === index
+                              ? {
+                                  guestId: guest.id,
+                                  reservationGuestId: item.reservationGuestId,
+                                  label: personLabel(guest.person)
+                                }
+                              : item
+                          )
+                        )
+                        void handleAssignGuest(line, index, guest, slot.reservationGuestId)
+                      }}
+                      onClear={() => {
+                        if (slot.reservationGuestId) void handleClearGuest(line, slot.reservationGuestId)
+                      }}
+                    />
+                  ))}
+                </div>
+              ) : (line.guests ?? []).length === 0 ? (
                 <Typography variant='body2' color='text.secondary'>Sin nombres</Typography>
               ) : (
-                [...line.guests]
+                [...(line.guests ?? [])]
                   .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
                   .map(guest => (
                     <Typography key={guest.id} variant='body2'>

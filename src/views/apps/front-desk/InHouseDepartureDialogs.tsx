@@ -110,7 +110,7 @@ export const UndoCheckInDialog = ({ open, propertyId, stay, onClose, onSuccess, 
 
     try {
       await frontDeskApi.undoCheckIn(propertyId, stay.reservationUuid, stay.reservationRoomUuid)
-      toast.success(`No se presentó · ${stay.reservationCode}`)
+      toast.success(`Ingreso deshecho · ${stay.reservationCode}`)
       onSuccess()
       onClose()
 
@@ -118,7 +118,7 @@ export const UndoCheckInDialog = ({ open, propertyId, stay, onClose, onSuccess, 
         onRefund(credit, `Queda a favor ${formatRoomPrice(credit)}. Esta habitación no se cobra.`)
       }
     } catch (error) {
-      toast.error(getFrontDeskApiErrorMessage(error, 'No se pudo marcar como no se presentó.'))
+      toast.error(getFrontDeskApiErrorMessage(error, 'No se pudo deshacer el ingreso.'))
     } finally {
       setSaving(false)
     }
@@ -126,7 +126,7 @@ export const UndoCheckInDialog = ({ open, propertyId, stay, onClose, onSuccess, 
 
   return (
     <Dialog open={open} onClose={() => !saving && onClose()} fullWidth maxWidth='xs'>
-      <DialogTitle>No se presentó</DialogTitle>
+      <DialogTitle>Deshacer ingreso</DialogTitle>
       <DialogContent className='flex flex-col gap-3 pt-3'>
         {stay ? (
           <>
@@ -134,8 +134,7 @@ export const UndoCheckInDialog = ({ open, propertyId, stay, onClose, onSuccess, 
               {stay.guestName || stay.reservationCode} · {stay.roomNumber || 'Sin habitación'}
             </Typography>
             <Typography variant='body2'>
-              Se deshace el ingreso y queda como no se presentó. No se cobra {formatRoomPrice(removedAmount)} y la
-              habitación queda libre.
+              Se deshace el ingreso de hoy. No se cobra {formatRoomPrice(removedAmount)} y la habitación queda libre.
             </Typography>
             {credit > 0 ? (
               <Alert severity='info'>
@@ -150,7 +149,7 @@ export const UndoCheckInDialog = ({ open, propertyId, stay, onClose, onSuccess, 
           Cancelar
         </Button>
         <Button variant='contained' color='secondary' disabled={saving || !stay} onClick={handleConfirm}>
-          {saving ? <CircularProgress size={20} color='inherit' /> : 'No se presentó'}
+          {saving ? <CircularProgress size={20} color='inherit' /> : 'Deshacer ingreso'}
         </Button>
       </DialogActions>
     </Dialog>

@@ -264,7 +264,7 @@ const RoomStatusBoard = () => {
     const cleaningCount = rooms.filter(room => toneOf(room) === 'cleaning').length
 
     if (statusFilter === 'all' || statusFilter === 'cleaning') {
-      if (cleaningCount === 0) return 'Nada en limpieza'
+      if (cleaningCount === 0) return ''
       if (cleaningCount === 1) return '1 en limpieza'
 
       return `${cleaningCount} en limpieza`
@@ -386,9 +386,11 @@ const RoomStatusBoard = () => {
               <CardContent className='flex flex-col gap-4'>
                 <div>
                   <Typography variant='h6'>{floor.floorName}</Typography>
-                  <Typography variant='body2' color='text.secondary'>
-                    {floorCaption(floor.rooms)}
-                  </Typography>
+                  {floorCaption(floor.rooms) ? (
+                    <Typography variant='body2' color='text.secondary'>
+                      {floorCaption(floor.rooms)}
+                    </Typography>
+                  ) : null}
                 </div>
                 <div className='flex flex-wrap gap-3'>
                   {floor.rooms.map(room => {
@@ -441,23 +443,35 @@ const RoomStatusBoard = () => {
                             {style.label}
                           </Typography>
                           {reserved ? (
-                            <Typography variant='caption' sx={{ color: RESERVED_COLOR }}>
+                            <Box
+                              component='span'
+                              sx={{
+                                px: 1,
+                                py: 0.25,
+                                borderRadius: 1,
+                                bgcolor: RESERVED_COLOR,
+                                color: '#fff',
+                                fontSize: 12,
+                                fontWeight: 700,
+                                lineHeight: 1.4
+                              }}
+                            >
                               Reservada
-                            </Typography>
+                            </Box>
                           ) : null}
                         </div>
-                        {tone === 'available' ? (
+                        {tone === 'available' || tone === 'cleaning' ? (
                           <>
                             <div style={{ height: 1, backgroundColor: style.line }} />
                             <div className='flex' style={{ padding: '8px 10px' }} onClick={event => event.stopPropagation()}>
                               <Button
                                 size='small'
                                 variant='contained'
-                                color='info'
+                                color={tone === 'cleaning' ? 'success' : 'info'}
                                 fullWidth
-                                onClick={() => void setStatus([room], 'CLEANING')}
+                                onClick={() => void setStatus([room], tone === 'cleaning' ? 'AVAILABLE' : 'CLEANING')}
                               >
-                                Limpieza
+                                {tone === 'cleaning' ? 'Disponible' : 'Limpieza'}
                               </Button>
                             </div>
                           </>
