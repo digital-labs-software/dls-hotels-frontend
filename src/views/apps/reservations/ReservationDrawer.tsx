@@ -501,10 +501,10 @@ const ReservationDrawer = ({
                       </div>
                       <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                       <FormControl fullWidth>
-                        <InputLabel id='edit-source'>Canal</InputLabel>
+                        <InputLabel id='edit-source'>Cómo reservó</InputLabel>
                         <Select
                           labelId='edit-source'
-                          label='Canal'
+                          label='Cómo reservó'
                           value={source}
                           onChange={event => setSource(event.target.value as ReservationSource)}
                         >
@@ -602,7 +602,7 @@ const ReservationDrawer = ({
                         </Typography>
                       </div>
                       <div className='flex flex-col gap-1'>
-                        <Typography variant='caption' color='text.secondary'>Canal</Typography>
+                        <Typography variant='caption' color='text.secondary'>Cómo reservó</Typography>
                         <Typography fontWeight={600}>
                           {SOURCE_LABELS[reservation.source]}
                           {reservation.externalCode?.trim() ? ` · ${reservation.externalCode.trim()}` : ''}
@@ -961,13 +961,7 @@ const RoomRow = ({
             <Typography fontWeight={600}>
               {line.roomNumber || 'Sin número'} · {line.roomTypeName}
             </Typography>
-            <Chip
-              size='small'
-              label={BOOKING_STATUS_LABELS[line.status]}
-              color={line.status === 'CONFIRMED' ? 'primary' : undefined}
-              variant={line.status === 'CONFIRMED' ? 'tonal' : 'filled'}
-              sx={line.status === 'CONFIRMED' ? undefined : stayStatusChipSx(line.status)}
-            />
+            <Chip size='small' label={BOOKING_STATUS_LABELS[line.status]} sx={stayStatusChipSx(line.status)} />
           </div>
           {highlightAssign ? <Alert severity='warning'>Esta habitación no tiene número.</Alert> : null}
           <Typography variant='body2'>

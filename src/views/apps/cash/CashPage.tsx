@@ -56,6 +56,33 @@ type CloseTarget = {
   own: boolean
 }
 
+const tableSx = {
+  '& .MuiTableHead-root .MuiTableCell-root': {
+    textTransform: 'uppercase',
+    fontSize: '0.8125rem',
+    fontWeight: 500,
+    letterSpacing: '0.2px',
+    color: 'var(--mui-palette-text-primary)',
+    backgroundColor: 'var(--mui-palette-customColors-tableHeaderBg)'
+  },
+  '& .MuiTableBody-root .MuiTableCell-root': {
+    fontVariantNumeric: 'tabular-nums'
+  },
+  '& .MuiTableBody-root .MuiTableRow-root:not(.cash-total) .MuiTableCell-root:not(.cash-tone)': {
+    color: 'var(--mui-palette-text-secondary)'
+  }
+}
+
+const totalRowSx = {
+  '& .MuiTableCell-root': {
+    color: 'var(--mui-palette-text-primary)',
+    fontWeight: 600,
+    backgroundColor: 'var(--mui-palette-customColors-tableHeaderBg)',
+    borderTop: '1px solid var(--mui-palette-divider)',
+    borderBottom: 'none'
+  }
+}
+
 const moneyValue = (value: string) => {
   const parsed = Number(value.replace(',', '.'))
 
@@ -511,7 +538,7 @@ const CashPage = () => {
       : null
 
   const historyTable = (
-    <Table size='small'>
+    <Table size='small' sx={tableSx}>
       <TableHead>
         <TableRow>
           <TableCell>Turno</TableCell>
@@ -544,11 +571,16 @@ const CashPage = () => {
                 <br />
                 {formatDateTime(turn.closedAt)}
               </TableCell>
-              <TableCell align='right' sx={{ color: turn.cashExpected < 0 ? 'error.main' : undefined }}>
+              <TableCell
+                align='right'
+                className={turn.cashExpected < 0 ? 'cash-tone' : undefined}
+                sx={{ color: turn.cashExpected < 0 ? 'error.main' : undefined }}
+              >
                 {formatMoney(turn.cashExpected)}
               </TableCell>
               <TableCell align='right'>{turn.countedCash === null ? '—' : formatMoney(turn.countedCash)}</TableCell>
               <TableCell
+                className={turn.difference === null ? undefined : 'cash-tone'}
                 sx={{
                   color:
                     turn.difference === null
@@ -630,7 +662,7 @@ const CashPage = () => {
                 <Typography variant='subtitle1' className='mbe-2 font-medium'>
                   Cobrado hasta ahora
                 </Typography>
-                <Table size='small'>
+                <Table size='small' sx={tableSx}>
                   <TableHead>
                     <TableRow>
                       <TableCell>Medio de pago</TableCell>
@@ -644,9 +676,9 @@ const CashPage = () => {
                         <TableCell align='right'>{formatMoney(item.net)}</TableCell>
                       </TableRow>
                     ))}
-                    <TableRow>
-                      <TableCell className='font-semibold border-bs-2'>Total cobrado en el turno</TableCell>
-                      <TableCell align='right' className='font-semibold border-bs-2 text-lg'>
+                    <TableRow className='cash-total' sx={totalRowSx}>
+                      <TableCell>Total cobrado en el turno</TableCell>
+                      <TableCell align='right' className='text-lg'>
                         {formatMoney(collected)}
                       </TableCell>
                     </TableRow>
@@ -702,7 +734,7 @@ const CashPage = () => {
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
-              <Table size='small'>
+              <Table size='small' sx={tableSx}>
                 <TableHead>
                   <TableRow>
                     <TableCell>Hora</TableCell>
@@ -886,7 +918,7 @@ const CashPage = () => {
           {otherOpenSessions.length === 0 ? (
             <Typography color='text.secondary'>No hay otros turnos abiertos.</Typography>
           ) : (
-            <Table size='small'>
+            <Table size='small' sx={tableSx}>
               <TableHead>
                 <TableRow>
                   <TableCell>Turno</TableCell>
@@ -906,7 +938,11 @@ const CashPage = () => {
                       <br />
                       {formatDateTime(turn.openedAt)}
                     </TableCell>
-                    <TableCell align='right' sx={{ color: turn.cashExpected < 0 ? 'error.main' : undefined }}>
+                    <TableCell
+                      align='right'
+                      className={turn.cashExpected < 0 ? 'cash-tone' : undefined}
+                      sx={{ color: turn.cashExpected < 0 ? 'error.main' : undefined }}
+                    >
                       {formatMoney(turn.cashExpected)}
                     </TableCell>
                     <TableCell align='right'>
@@ -1005,7 +1041,7 @@ const CashPage = () => {
               helperText={expenseErrors.notes}
             />
           </div>
-          <Table size='small'>
+          <Table size='small' sx={tableSx}>
             <TableHead>
               <TableRow>
                 <TableCell>Hora</TableCell>
@@ -1093,7 +1129,7 @@ const CashPage = () => {
               helperText={reinforcementErrors.notes}
             />
           </div>
-          <Table size='small'>
+          <Table size='small' sx={tableSx}>
             <TableHead>
               <TableRow>
                 <TableCell>Hora</TableCell>

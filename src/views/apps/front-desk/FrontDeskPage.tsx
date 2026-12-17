@@ -30,7 +30,7 @@ import { useSession } from 'next-auth/react'
 import { toast } from 'react-toastify'
 
 import { useSubscriptionAccess } from '@/contexts/subscriptionAccess'
-import { RECEPTION_PAYMENTS_CREATE, RECEPTION_WALK_IN } from '@/types/apps/hotelPermissions'
+import { RECEPTION_WALK_IN } from '@/types/apps/hotelPermissions'
 import type { FrontDesk, RackRoom, RackStatus, Stay } from '@/types/apps/frontDeskTypes'
 import { formatFrontDeskHeading, normalizeSearchText, stayMatchesQuery } from '@/types/apps/frontDeskTypes'
 import type { Room } from '@/types/apps/roomsTypes'
@@ -38,6 +38,7 @@ import CustomTabList from '@core/components/mui/TabList'
 import { frontDeskApi, getFrontDeskApiErrorMessage } from '@/libs/frontDeskApi'
 import { getRoom, getRoomsApiErrorMessage } from '@/libs/roomsApi'
 import { ROOM_PHOTO_DETAIL, cloudinaryTransformedUrl } from '@/libs/cloudinary'
+import PhotoPreviewDialog from '@/components/PhotoPreviewDialog'
 import RoomMaintenanceDialog from '@/views/apps/rooms/list/RoomMaintenanceDialog'
 import AssignRoomDialog from './AssignRoomDialog'
 import CheckOutDialog from './CheckOutDialog'
@@ -53,11 +54,12 @@ import WalkInGroupDialog from './WalkInGroupDialog'
 type SideTab = 'arrivals' | 'departures' | 'inHouse'
 type DayMovement = '' | 'arrival' | 'departure'
 
+const isReservedRoom = (room: RackRoom) => Boolean(room.arrival) || room.displayStatus === 'RESERVED'
+
 const FrontDeskPage = () => {
   const { data: session, status } = useSession()
   const { can } = useSubscriptionAccess()
   const canWalkIn = can(RECEPTION_WALK_IN)
-  const canRegisterPayment = can(RECEPTION_PAYMENTS_CREATE)
   const propertyId = session?.user?.propertyId ?? 1
 
   const [overview, setOverview] = useState<FrontDesk | null>(null)
@@ -186,6 +188,8 @@ const FrontDeskPage = () => {
   }
 
   const openRoomMenu = (event: React.MouseEvent<HTMLElement>, room: RackRoom) => {
+    if (room.displayStatus === 'OCCUPIED' || room.displayStatus === 'MAINTENANCE') return
+
     setMenuPosition({ top: event.clientY, left: event.clientX })
     setMenuRoom(room)
   }
@@ -234,7 +238,13 @@ const FrontDeskPage = () => {
 
     try {
       await frontDeskApi.setRoomStatus(propertyId, menuRoom.uuid, statusValue)
-      toast.success('Estado de habitación actualizado.')
+      toast.success(
+        statusValue === 'CLEANING'
+          ? `Habitación ${menuRoom.number} en limpieza`
+          : isReservedRoom(menuRoom)
+            ? `Habitación ${menuRoom.number}: limpieza terminada`
+            : `Habitación ${menuRoom.number} disponible`
+      )
       closeMenu()
       fetchOverview()
     } catch (error) {
@@ -555,81 +565,17 @@ const FrontDeskPage = () => {
         anchorReference='anchorPosition'
         anchorPosition={menuPosition ?? undefined}
       >
-        {canWalkIn &&
-        menuRoom &&
-        !menuRoom.arrival &&
-        (menuRoom.displayStatus === 'AVAILABLE' || menuRoom.displayStatus === 'CLEANING') ? (
-          <MenuItem
-            onClick={() => {
-              setWalkInRoom(menuRoom)
-              closeMenu()
-            }}
-          >
-            Nuevo ingreso
-          </MenuItem>
-        ) : null}
-        {menuRoom?.arrival ? (
-          <MenuItem
-            onClick={() => {
-              if (menuRoom.arrival) openStay(menuRoom.arrival)
-              closeMenu()
-            }}
-          >
-            Ver reserva
-          </MenuItem>
-        ) : null}
-        {menuRoom?.displayStatus === 'OCCUPIED' && menuRoom.currentStay ? (
-          <MenuItem
-            onClick={() => {
-              if (menuRoom.currentStay) openStay(menuRoom.currentStay)
-              closeMenu()
-            }}
-          >
-            Ver estadía
-          </MenuItem>
-        ) : null}
-        {canRegisterPayment &&
-        menuRoom?.displayStatus === 'OCCUPIED' &&
-        menuRoom.currentStay &&
-        menuRoom.currentStay.reservationBalance !== 0 ? (
-          <MenuItem
-            onClick={() => {
-              setRefundPreset(null)
-              setSelectedStay(menuRoom.currentStay)
-              setPayOpen(true)
-              closeMenu()
-            }}
-          >
-            {menuRoom.currentStay.reservationBalance < 0 ? 'Registrar devolución' : 'Registrar pago'}
-          </MenuItem>
-        ) : null}
-        {menuRoom?.displayStatus === 'OCCUPIED' && menuRoom.currentStay ? (
-          <MenuItem
-            onClick={() => {
-              if (menuRoom.currentStay) openStay(menuRoom.currentStay)
-              closeMenu()
-            }}
-          >
-            Acompañantes
-          </MenuItem>
-        ) : null}
-        {menuRoom && menuRoom.displayStatus !== 'OCCUPIED' && menuRoom.displayStatus !== 'MAINTENANCE' ? (
+        {menuRoom && menuRoom.status !== 'CLEANING' && menuRoom.displayStatus !== 'CLEANING' ? (
           <MenuItem onClick={() => handleSetStatus('CLEANING')}>Marcar en limpieza</MenuItem>
         ) : null}
-        {menuRoom &&
-        menuRoom.status === 'CLEANING' &&
-        menuRoom.displayStatus !== 'OCCUPIED' &&
-        menuRoom.displayStatus !== 'MAINTENANCE' ? (
-          <MenuItem onClick={() => handleSetStatus('AVAILABLE')}>Marcar limpia</MenuItem>
-        ) : null}
-        {menuRoom && menuRoom.displayStatus !== 'OCCUPIED' && menuRoom.displayStatus !== 'MAINTENANCE' ? (
-          <MenuItem disabled={maintenanceLoading} onClick={() => void openMaintenance(menuRoom)}>
-            Poner en mantenimiento
+        {menuRoom && (menuRoom.status === 'CLEANING' || menuRoom.displayStatus === 'CLEANING') ? (
+          <MenuItem onClick={() => handleSetStatus('AVAILABLE')}>
+            {isReservedRoom(menuRoom) ? 'Terminar limpieza' : 'Marcar disponible'}
           </MenuItem>
         ) : null}
-        {menuRoom?.displayStatus === 'MAINTENANCE' ? (
+        {menuRoom && !menuRoom.arrival && menuRoom.displayStatus !== 'RESERVED' ? (
           <MenuItem disabled={maintenanceLoading} onClick={() => void openMaintenance(menuRoom)}>
-            Ver mantenimiento
+            Poner en mantenimiento
           </MenuItem>
         ) : null}
       </Menu>
@@ -752,22 +698,24 @@ const FrontDeskPage = () => {
         onClose={() => setAssignOpen(false)}
         onSuccess={fetchOverview}
       />
-      <Dialog open={Boolean(photoRoom)} onClose={() => setPhotoRoom(null)} maxWidth='md' fullWidth>
-        {photoRoom?.photoUrl ? (
-          <img
-            src={cloudinaryTransformedUrl(photoRoom.photoUrl, ROOM_PHOTO_DETAIL) || photoRoom.photoUrl}
-            alt={`Habitación ${photoRoom.number}`}
-            className='is-full'
-          />
-        ) : (
+      <PhotoPreviewDialog
+        open={Boolean(photoRoom)}
+        imageUrl={
+          photoRoom?.photoUrl
+            ? cloudinaryTransformedUrl(photoRoom.photoUrl, ROOM_PHOTO_DETAIL) || photoRoom.photoUrl
+            : null
+        }
+        alt={photoRoom ? `Habitación ${photoRoom.number}` : 'Habitación'}
+        onClose={() => setPhotoRoom(null)}
+        fallback={
           <div className='flex flex-col items-center justify-center gap-2 p-10'>
             <i className='ri-hotel-bed-line text-6xl' />
             <Typography>
               {photoRoom?.number} · {photoRoom?.roomTypeName}
             </Typography>
           </div>
-        )}
-      </Dialog>
+        }
+      />
     </>
   )
 }

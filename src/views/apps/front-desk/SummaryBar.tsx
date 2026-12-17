@@ -3,6 +3,7 @@
 import Chip from '@mui/material/Chip'
 
 import type { FrontDeskSummary, RackStatus } from '@/types/apps/frontDeskTypes'
+import { RACK_RESERVED_COLOR, RESERVED_COLOR } from '@/types/apps/reservationsTypes'
 
 type Props = {
   summary: FrontDeskSummary
@@ -28,10 +29,14 @@ const SummaryBar = ({ summary, selectedStatus, onSelectStatus }: Props) => {
       <Chip
         clickable
         size='small'
-        color='primary'
         variant={selectedStatus === 'RESERVED' ? 'filled' : 'tonal'}
         label={`${summary.reserved} Reservados`}
         onClick={() => toggle('RESERVED')}
+        sx={
+          selectedStatus === 'RESERVED'
+            ? { bgcolor: RESERVED_COLOR, color: '#fff', '&:hover': { bgcolor: '#2C4DB8' } }
+            : { bgcolor: RACK_RESERVED_COLOR.fill, color: RACK_RESERVED_COLOR.ink }
+        }
       />
       <Chip
         clickable

@@ -113,13 +113,7 @@ const StayDrawer = ({ open, propertyId, stay, onClose }: Props) => {
                 <Typography fontWeight={600}>
                   {line.roomNumber || 'Sin número'} · {line.roomTypeName}
                 </Typography>
-                <Chip
-                  size='small'
-                  label={BOOKING_STATUS_LABELS[line.status]}
-                  color={line.status === 'CONFIRMED' ? 'primary' : undefined}
-                  variant={line.status === 'CONFIRMED' ? 'tonal' : 'filled'}
-                  sx={line.status === 'CONFIRMED' ? undefined : stayStatusChipSx(line.status)}
-                />
+                <Chip size='small' label={BOOKING_STATUS_LABELS[line.status]} sx={stayStatusChipSx(line.status)} />
               </div>
               <Typography variant='body2'>
                 {formatPlanningDate(line.checkInDate)} – {formatPlanningDate(line.checkOutDate)} · {line.nights} noches

@@ -9,7 +9,6 @@ import Card from '@mui/material/Card'
 import CardHeader from '@mui/material/CardHeader'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
-import Dialog from '@mui/material/Dialog'
 import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import TablePagination from '@mui/material/TablePagination'
@@ -53,6 +52,7 @@ import { listRoomTypes } from '@/libs/roomTypesApi'
 import { deleteRoom, getRoomsApiErrorMessage, listRooms } from '@/libs/roomsApi'
 import RoomPriceAdjustDialog from './RoomPriceAdjustDialog'
 import { ROOM_PHOTO_DETAIL, ROOM_PHOTO_THUMB, cloudinaryTransformedUrl } from '@/libs/cloudinary'
+import PhotoPreviewDialog from '@/components/PhotoPreviewDialog'
 import { getLocalizedUrl } from '@/utils/i18n'
 import tableStyles from '@core/styles/table.module.css'
 
@@ -464,15 +464,16 @@ const RoomListTable = () => {
         onClose={() => setRoomToDelete(null)}
         onConfirm={reason => void handleConfirmDelete(reason)}
       />
-      <Dialog open={Boolean(photoRoom)} onClose={() => setPhotoRoom(null)} maxWidth='md' fullWidth>
-        {photoRoom?.photoUrl ? (
-          <img
-            src={cloudinaryTransformedUrl(photoRoom.photoUrl, ROOM_PHOTO_DETAIL) || photoRoom.photoUrl}
-            alt={`Habitación ${photoRoom.number}`}
-            className='is-full'
-          />
-        ) : null}
-      </Dialog>
+      <PhotoPreviewDialog
+        open={Boolean(photoRoom)}
+        imageUrl={
+          photoRoom?.photoUrl
+            ? cloudinaryTransformedUrl(photoRoom.photoUrl, ROOM_PHOTO_DETAIL) || photoRoom.photoUrl
+            : null
+        }
+        alt={photoRoom ? `Habitación ${photoRoom.number}` : 'Habitación'}
+        onClose={() => setPhotoRoom(null)}
+      />
     </>
   )
 }

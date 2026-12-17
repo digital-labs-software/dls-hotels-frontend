@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography'
 
 import type { RackRoom, RackStatus } from '@/types/apps/frontDeskTypes'
 import { RACK_STATUS_LABELS } from '@/types/apps/frontDeskTypes'
+import { RACK_RESERVED_COLOR } from '@/types/apps/reservationsTypes'
 import { ROOM_PHOTO_THUMB, cloudinaryTransformedUrl } from '@/libs/cloudinary'
 
 type Props = {
@@ -35,9 +36,9 @@ const STATUS_COLORS: Record<RackStatus, { fill: string; ink: string; line: strin
     line: 'var(--mui-palette-warning-mainOpacity)'
   },
   RESERVED: {
-    fill: 'var(--mui-palette-primary-lightOpacity)',
-    ink: 'var(--mui-palette-primary-main)',
-    line: 'var(--mui-palette-primary-mainOpacity)'
+    fill: RACK_RESERVED_COLOR.fill,
+    ink: RACK_RESERVED_COLOR.ink,
+    line: RACK_RESERVED_COLOR.line
   }
 }
 
@@ -45,14 +46,12 @@ const arrivalName = (room: RackRoom) =>
   room.arrival?.guestName || room.arrival?.bookerName || room.arrival?.companyName || null
 
 const primaryHint = (room: RackRoom) => {
-  if (room.arrival) return 'Clic: ver reserva · Clic derecho: más acciones'
-  if (room.displayStatus === 'OCCUPIED') return 'Clic: ver estadía · Clic derecho: más acciones'
-  if (room.displayStatus === 'MAINTENANCE') return 'Clic: ver mantenimiento · Clic derecho: más acciones'
-  if (room.displayStatus === 'AVAILABLE' || room.displayStatus === 'CLEANING') {
-    return 'Clic: nuevo ingreso · Clic derecho: más acciones'
-  }
+  if (room.displayStatus === 'OCCUPIED') return 'Clic: ver estadía'
+  if (room.displayStatus === 'MAINTENANCE') return 'Clic: ver mantenimiento'
+  if (room.arrival) return 'Clic: ver reserva · Clic derecho: limpieza'
+  if (room.displayStatus === 'CLEANING') return 'Clic: nuevo ingreso · Clic derecho: marcar disponible o mantenimiento'
 
-  return 'Clic derecho: más acciones'
+  return 'Clic: nuevo ingreso · Clic derecho: limpieza o mantenimiento'
 }
 
 const RoomCard = ({ room, onOpenMenu, onPrimaryAction, onOpenPhoto }: Props) => {
@@ -134,10 +133,6 @@ const RoomCard = ({ room, onOpenMenu, onPrimaryAction, onOpenPhoto }: Props) => 
                 {holder}
               </Typography>
             </>
-          ) : room.displayStatus === 'MAINTENANCE' && room.maintenanceReason ? (
-            <Typography variant='body1' className='font-medium'>
-              {room.maintenanceReason}
-            </Typography>
           ) : room.displayStatus === 'AVAILABLE' ? (
             <i className='ri-hotel-bed-line' style={{ fontSize: 40, lineHeight: 1, opacity: 0.45 }} aria-hidden />
           ) : null}

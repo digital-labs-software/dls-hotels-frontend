@@ -196,13 +196,18 @@ const AccountsTable = () => {
                           <span>
                             {formatFrontDeskDate(row.checkInDate)} – {formatFrontDeskDate(row.checkOutDate)}
                           </span>
-                          {row.checkOutDate === date ? <Chip size='small' label='Sale hoy' color='warning' /> : null}
+                          {row.checkOutDate === date ? <Chip size='small' variant='tonal' label='Sale hoy' color='warning' /> : null}
                         </div>
                       </TableCell>
                       <TableCell>{formatRoomPrice(row.totalAmount)}</TableCell>
                       <TableCell>{formatRoomPrice(row.paidAmount)}</TableCell>
                       <TableCell>
-                        <Chip size='small' color={toneColor(tone)} label={toneLabel(tone, row.balance)} />
+                        <Chip
+                          size='small'
+                          variant='tonal'
+                          color={toneColor(tone)}
+                          label={toneLabel(tone, row.balance)}
+                        />
                       </TableCell>
                       <TableCell>
                         {canCharge && row.balance > 0 ? (

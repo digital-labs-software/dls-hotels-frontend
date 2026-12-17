@@ -11,6 +11,7 @@ import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import InputAdornment from '@mui/material/InputAdornment'
+import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -20,16 +21,24 @@ import { useSession } from 'next-auth/react'
 import { toast } from 'react-toastify'
 
 import { frontDeskApi, getFrontDeskApiErrorMessage } from '@/libs/frontDeskApi'
-import { deleteRoomMaintenance, getRoom, getRoomsApiErrorMessage } from '@/libs/roomsApi'
 import type { FrontDeskFloor, RackRoom, RoomPhysicalStatus } from '@/types/apps/frontDeskTypes'
-import type { Room } from '@/types/apps/roomsTypes'
-import RoomMaintenanceDialog from '@views/apps/rooms/list/RoomMaintenanceDialog'
+import { RESERVED_COLOR } from '@/types/apps/reservationsTypes'
 
 const changedEvent = 'front-desk-rooms-changed'
 
 const notifyRack = () => window.dispatchEvent(new Event(changedEvent))
 
 type Tone = 'available' | 'cleaning' | 'maintenance' | 'occupied'
+
+type StatusFilter = Tone | 'all'
+
+const statusFilters: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'Todas' },
+  { value: 'available', label: 'Disponible' },
+  { value: 'cleaning', label: 'Limpieza' },
+  { value: 'occupied', label: 'Ocupada' },
+  { value: 'maintenance', label: 'Mantenimiento' }
+]
 
 type ToneStyle = {
   background: string
@@ -75,21 +84,14 @@ const toneOf = (room: RackRoom): Tone => {
 
 const compareNumber = (a: string, b: string) => a.localeCompare(b, 'es', { numeric: true })
 
-const maintenanceButtonSx = {
-  backgroundColor: 'var(--mui-palette-warning-dark)',
-  color: '#fff',
-  '&:hover': { backgroundColor: 'var(--mui-palette-warning-dark)', filter: 'brightness(0.92)' }
-} as const
-
 const RoomStatusBoard = () => {
   const { data: session, status } = useSession()
   const propertyId = session?.user?.propertyId ?? 1
   const [floors, setFloors] = useState<FrontDeskFloor[]>([])
   const [loading, setLoading] = useState(true)
-  const [maintainRoom, setMaintainRoom] = useState<Room | null>(null)
-  const [openingId, setOpeningId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [floorId, setFloorId] = useState<number | 'all'>('all')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [checked, setChecked] = useState<Record<string, boolean>>({})
   const isMobile = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'))
   const busy = useRef(new Set<string>())
@@ -162,8 +164,8 @@ const RoomStatusBoard = () => {
       const toastId = `status-${free.map(room => room.uuid).join('-')}-${nextStatus}`
       const label =
         free.length === 1
-          ? `Habitación ${free[0].number} ${nextStatus === 'AVAILABLE' ? 'lista' : 'en limpieza'}`
-          : `${free.length} habitaciones ${nextStatus === 'AVAILABLE' ? 'listas' : 'en limpieza'}`
+          ? `Habitación ${free[0].number} ${nextStatus === 'AVAILABLE' ? 'disponible' : 'en limpieza'}`
+          : `${free.length} habitaciones ${nextStatus === 'AVAILABLE' ? 'disponibles' : 'en limpieza'}`
 
       toast.success(
         <span className='flex items-center gap-3'>
@@ -212,43 +214,21 @@ const RoomStatusBoard = () => {
     }
   }
 
-  const openMaintenance = async (room: RackRoom) => {
-    setOpeningId(room.uuid)
-
-    try {
-      setMaintainRoom(await getRoom(propertyId, room.uuid))
-    } catch (error) {
-      toast.error(getRoomsApiErrorMessage(error, 'No se pudo abrir el mantenimiento.'))
-    } finally {
-      setOpeningId(null)
-    }
-  }
-
-  const enableRoom = async (room: RackRoom) => {
-    setOpeningId(room.uuid)
-
-    try {
-      const full = await getRoom(propertyId, room.uuid)
-      const block = full.maintenances[0]
-
-      if (!block) {
-        toast.error('Esta habitación no tiene un mantenimiento para habilitar.')
-
-        return
-      }
-
-      await deleteRoomMaintenance(propertyId, room.uuid, block.uuid)
-      notifyRack()
-      toast.success(`Habitación ${room.number} habilitada.`)
-      await load()
-    } catch (error) {
-      toast.error(getRoomsApiErrorMessage(error, 'No se pudo habilitar la habitación.'))
-    } finally {
-      setOpeningId(null)
-    }
-  }
-
   const needle = query.trim().toLowerCase()
+
+  const scopedRooms = floors
+    .filter(floor => floorId === 'all' || floor.floorId === floorId)
+    .flatMap(floor => floor.rooms)
+
+  const statusCounts = scopedRooms.reduce(
+    (counts, room) => {
+      counts[toneOf(room)] += 1
+      counts.all += 1
+
+      return counts
+    },
+    { all: 0, available: 0, cleaning: 0, occupied: 0, maintenance: 0 }
+  )
 
   const ordered = floors
     .filter(floor => floorId === 'all' || floor.floorId === floorId)
@@ -256,6 +236,7 @@ const RoomStatusBoard = () => {
       ...floor,
       rooms: [...floor.rooms]
         .filter(room => !needle || room.number.toLowerCase().includes(needle))
+        .filter(room => statusFilter === 'all' || toneOf(room) === statusFilter)
         .sort((a, b) => compareNumber(a.number, b.number))
     }))
     .filter(floor => floor.rooms.length > 0)
@@ -272,6 +253,27 @@ const RoomStatusBoard = () => {
   const changeFloor = (value: number | 'all') => {
     setFloorId(value)
     setChecked({})
+  }
+
+  const changeStatus = (value: StatusFilter) => {
+    setStatusFilter(value)
+    setChecked({})
+  }
+
+  const floorCaption = (rooms: RackRoom[]) => {
+    const cleaningCount = rooms.filter(room => toneOf(room) === 'cleaning').length
+
+    if (statusFilter === 'all' || statusFilter === 'cleaning') {
+      if (cleaningCount === 0) return 'Nada en limpieza'
+      if (cleaningCount === 1) return '1 en limpieza'
+
+      return `${cleaningCount} en limpieza`
+    }
+
+    if (statusFilter === 'available') return rooms.length === 1 ? '1 disponible' : `${rooms.length} disponibles`
+    if (statusFilter === 'occupied') return rooms.length === 1 ? '1 ocupada' : `${rooms.length} ocupadas`
+
+    return rooms.length === 1 ? '1 en mantenimiento' : `${rooms.length} en mantenimiento`
   }
 
   const toggleRoom = (room: RackRoom, value: boolean) => {
@@ -292,7 +294,7 @@ const RoomStatusBoard = () => {
     if (ok) setChecked({})
   }
 
-  const listLabel = selected.length ? `Dejar listas (${selected.length})` : 'Dejar listas'
+  const listLabel = selected.length ? `Marcar disponibles (${selected.length})` : 'Marcar disponibles'
 
   if (loading) {
     return (
@@ -322,6 +324,20 @@ const RoomStatusBoard = () => {
               }
             }}
           />
+          <TextField
+            select
+            size='small'
+            value={statusFilter}
+            onChange={event => changeStatus(event.target.value as StatusFilter)}
+            className='is-full shrink-0 sm:is-[220px]'
+            slotProps={{ htmlInput: { 'aria-label': 'Filtrar por estado' } }}
+          >
+            {statusFilters.map(item => (
+              <MenuItem key={item.value} value={item.value}>
+                {item.label} ({statusCounts[item.value]})
+              </MenuItem>
+            ))}
+          </TextField>
           <div className='flex flex-wrap items-center gap-2 sm:flex-nowrap sm:overflow-x-auto'>
             <Chip
               label='Todos'
@@ -365,26 +381,19 @@ const RoomStatusBoard = () => {
         <Typography color='text.secondary'>No hay habitaciones con ese filtro.</Typography>
       ) : (
         ordered.map(floor => {
-          const cleaningCount = floor.rooms.filter(room => toneOf(room) === 'cleaning').length
-
           return (
             <Card key={floor.floorId}>
               <CardContent className='flex flex-col gap-4'>
                 <div>
                   <Typography variant='h6'>{floor.floorName}</Typography>
                   <Typography variant='body2' color='text.secondary'>
-                    {cleaningCount === 0
-                      ? 'Nada en limpieza'
-                      : cleaningCount === 1
-                        ? '1 en limpieza'
-                        : `${cleaningCount} en limpieza`}
+                    {floorCaption(floor.rooms)}
                   </Typography>
                 </div>
                 <div className='flex flex-wrap gap-3'>
                   {floor.rooms.map(room => {
                     const tone = toneOf(room)
                     const style = toneStyle[tone]
-                    const opening = openingId === room.uuid
                     const reserved = Boolean(room.arrival) && tone !== 'occupied'
                     const isChecked = Boolean(checked[room.uuid])
 
@@ -392,9 +401,9 @@ const RoomStatusBoard = () => {
                       <Box
                         key={room.uuid}
                         onClick={() => toggleRoom(room, !isChecked)}
-                        className='flex w-full flex-col overflow-hidden rounded-md sm:w-[280px]'
+                        className='flex w-full flex-col overflow-hidden rounded-md sm:w-[240px]'
                         sx={{
-                          minHeight: 176,
+                          minHeight: 152,
                           backgroundColor: style.background,
                           color: style.ink,
                           border: isChecked ? '2px solid' : '1px solid',
@@ -417,67 +426,42 @@ const RoomStatusBoard = () => {
                           <Typography variant='h5' className='font-semibold leading-none' color='inherit'>
                             {room.number}
                           </Typography>
+                          {room.roomTypeCode ? (
+                            <Typography variant='body2' className='mis-auto font-semibold uppercase'>
+                              {room.roomTypeCode}
+                            </Typography>
+                          ) : null}
                         </div>
                         <div style={{ height: 1, backgroundColor: style.line }} />
                         <div
                           className='flex flex-1 flex-col items-center justify-center gap-1 px-2 py-2 text-center'
-                          style={{ minHeight: 72 }}
+                          style={{ minHeight: 56 }}
                         >
                           <Typography variant='body1' className='font-semibold' color='inherit'>
                             {style.label}
                           </Typography>
                           {reserved ? (
-                            <Typography variant='caption' color='primary'>
+                            <Typography variant='caption' sx={{ color: RESERVED_COLOR }}>
                               Reservada
                             </Typography>
                           ) : null}
-                          {tone === 'maintenance' && room.maintenanceReason ? (
-                            <Typography variant='caption' color='inherit'>
-                              {room.maintenanceReason}
-                            </Typography>
-                          ) : null}
                         </div>
-                        {tone === 'occupied' ? null : (
+                        {tone === 'available' ? (
                           <>
                             <div style={{ height: 1, backgroundColor: style.line }} />
-                            <div className='flex gap-2' style={{ padding: '8px 10px' }} onClick={event => event.stopPropagation()}>
-                              {tone === 'available' ? (
-                                <Button
-                                  size='small'
-                                  variant='contained'
-                                  color='info'
-                                  className='flex-1'
-                                  onClick={() => void setStatus([room], 'CLEANING')}
-                                >
-                                  Limpieza
-                                </Button>
-                              ) : null}
-                              {tone === 'maintenance' ? (
-                                <Button
-                                  size='small'
-                                  variant='contained'
-                                  className='flex-1'
-                                  disabled={opening}
-                                  onClick={() => void enableRoom(room)}
-                                  sx={maintenanceButtonSx}
-                                >
-                                  {opening ? <CircularProgress size={16} color='inherit' /> : 'Habilitar'}
-                                </Button>
-                              ) : (
-                                <Button
-                                  size='small'
-                                  variant='contained'
-                                  className='flex-1'
-                                  disabled={opening}
-                                  onClick={() => void openMaintenance(room)}
-                                  sx={maintenanceButtonSx}
-                                >
-                                  {opening ? <CircularProgress size={16} color='inherit' /> : 'Mantenimiento'}
-                                </Button>
-                              )}
+                            <div className='flex' style={{ padding: '8px 10px' }} onClick={event => event.stopPropagation()}>
+                              <Button
+                                size='small'
+                                variant='contained'
+                                color='info'
+                                fullWidth
+                                onClick={() => void setStatus([room], 'CLEANING')}
+                              >
+                                Limpieza
+                              </Button>
                             </div>
                           </>
-                        )}
+                        ) : null}
                       </Box>
                     )
                   })}
@@ -501,17 +485,6 @@ const RoomStatusBoard = () => {
           </Button>
         </Box>
       ) : null}
-
-      <RoomMaintenanceDialog
-        open={Boolean(maintainRoom)}
-        propertyId={propertyId}
-        room={maintainRoom}
-        onClose={() => setMaintainRoom(null)}
-        onSaved={() => {
-          notifyRack()
-          void load()
-        }}
-      />
     </div>
   )
 }

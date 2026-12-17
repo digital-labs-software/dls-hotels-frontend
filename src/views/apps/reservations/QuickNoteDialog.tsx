@@ -10,7 +10,6 @@ import DialogTitle from '@mui/material/DialogTitle'
 import IconButton from '@mui/material/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
 
@@ -152,9 +151,6 @@ const QuickNoteDialog = ({ open, propertyId, initialDate, onClose, onSaved }: Pr
     <Dialog open={open} onClose={() => !saving && onClose()} fullWidth maxWidth='sm' fullScreen={isMobile}>
       <DialogTitle>Anotar</DialogTitle>
       <DialogContent className='flex flex-col gap-4 pt-2'>
-        <Typography variant='body2' color='text.secondary'>
-          Nota urgente de una reserva. Anota el día y lo que haya que recordar. La habitación y los nombres se completan después.
-        </Typography>
         <DateField fullWidth label='Día' value={stayDate} onChange={value => value && setStayDate(value)} />
         <TextField
           label='Nota'

@@ -23,6 +23,7 @@ import { toast } from 'react-toastify'
 
 import { scrollToFirstInvalid } from '@/utils/scrollToFirstInvalid'
 import { ROOM_PHOTO_DETAIL, ROOM_PHOTO_THUMB, cloudinaryTransformedUrl } from '@/libs/cloudinary'
+import PhotoPreviewDialog from '@/components/PhotoPreviewDialog'
 import { getUploadsApiErrorMessage, uploadProductPhoto } from '@/libs/uploadsApi'
 import RoomPhotoField from '@/views/apps/rooms/form/RoomPhotoField'
 
@@ -502,15 +503,16 @@ const ProductsPanel = ({ propertyId, products, canEdit, onChanged }: Props) => {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={Boolean(photoOpen)} onClose={() => setPhotoOpen(null)} maxWidth='md' fullWidth>
-        {photoOpen?.photoUrl ? (
-          <img
-            src={cloudinaryTransformedUrl(photoOpen.photoUrl, ROOM_PHOTO_DETAIL) || photoOpen.photoUrl}
-            alt={photoOpen.name}
-            className='is-full'
-          />
-        ) : null}
-      </Dialog>
+      <PhotoPreviewDialog
+        open={Boolean(photoOpen)}
+        imageUrl={
+          photoOpen?.photoUrl
+            ? cloudinaryTransformedUrl(photoOpen.photoUrl, ROOM_PHOTO_DETAIL) || photoOpen.photoUrl
+            : null
+        }
+        alt={photoOpen?.name || 'Producto'}
+        onClose={() => setPhotoOpen(null)}
+      />
     </Card>
   )
 }

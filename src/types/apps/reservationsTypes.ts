@@ -210,10 +210,23 @@ export const PLANNING_VIEWS: { value: PlanningView; label: string }[] = [
   { value: 'MONTH', label: '1 mes' }
 ]
 
+/** Azul rey de una reservada. Se aparta del celeste de limpieza y no sigue el color principal de la plantilla. */
+export const RESERVED_COLOR = '#4169E1'
+
+/** Rojo fijo de una ocupada en el calendario. */
+export const OCCUPIED_COLOR = '#C62828'
+
+/** Mismo patrón que Disponible: borde e etiqueta en azul rey, fondo más suave. */
+export const RACK_RESERVED_COLOR = {
+  fill: 'light-dark(rgb(65 105 225 / 0.16), rgb(65 105 225 / 0.28))',
+  ink: 'light-dark(#4169E1, #A8B8FF)',
+  line: 'light-dark(rgb(65 105 225 / 0.24), rgb(168 184 255 / 0.45))'
+}
+
 /** Ocupado rojo, reservado azul, por confirmar ámbar, salió gris, no se presentó púrpura. El texto va oscuro sobre fondos claros. */
 export const BAR_COLORS: Record<StayStatus, { bg: string; text: string; dashed?: boolean }> = {
-  CHECKED_IN: { bg: '#C62828', text: '#fff' },
-  CONFIRMED: { bg: '#0D47A1', text: '#fff' },
+  CHECKED_IN: { bg: OCCUPIED_COLOR, text: '#fff' },
+  CONFIRMED: { bg: RESERVED_COLOR, text: '#fff' },
   PENDING: { bg: '#FFF8E1', text: '#BF360C', dashed: true },
   CHECKED_OUT: { bg: '#616161', text: '#fff' },
   NO_SHOW: { bg: '#6A1B9A', text: '#fff' },

@@ -112,7 +112,7 @@ const RoomsCatalog = ({ defaultTab }: { defaultTab?: string }) => {
         <TabContext value={activeTab}>
           <CustomTabList onChange={handleChange} variant='scrollable' wrap='true'>
             {allowedTabs.includes('status') ? (
-              <Tab value='status' label='Estado' icon={<i className='ri-checkbox-circle-line' />} iconPosition='top' />
+              <Tab value='status' label='Limpieza' icon={<i className='ri-brush-line' />} iconPosition='top' />
             ) : null}
             {allowedTabs.includes('rooms') ? (
               <Tab
